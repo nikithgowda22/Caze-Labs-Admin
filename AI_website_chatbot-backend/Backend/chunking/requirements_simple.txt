@@ -1,0 +1,10 @@
+# Simple chunking requirements (no AI dependencies)
+# Basic text processing
+re
+pathlib
+dataclasses
+logging
+
+# Optional: For advanced text analysis
+nltk
+textstat

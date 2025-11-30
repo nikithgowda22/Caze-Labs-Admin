@@ -1,0 +1,23 @@
+# Azure OpenAI for embeddings
+openai
+
+# Vector operations and similarity
+numpy
+
+# Data processing
+pandas
+
+# Utilities
+python-dotenv
+pathlib
+
+# Vector databases
+chromadb
+
+# Text processing (for BM25)
+nltk
+
+# Optional: Other vector databases
+# pinecone-client
+# weaviate-client
+# qdrant-client

@@ -1,0 +1,40 @@
+# Main FastAPI Application Requirements
+fastapi
+uvicorn[standard]
+pydantic
+python-multipart
+
+# Azure OpenAI
+openai
+
+# Vector Database
+chromadb    
+
+# Machine Learning & NLP
+scikit-learn
+numpy
+sentence-transformers
+
+# Text Processing
+beautifulsoup4
+lxml
+markdown
+python-docx
+PyPDF2
+
+# Web Scraping
+requests
+aiohttp
+
+# Speech-to-Text Dependencies (Free & Open Source)
+openai-whisper
+SpeechRecognition
+pydub
+librosa
+soundfile
+torch
+torchaudio
+
+# Utilities
+python-dotenv
+pathlib

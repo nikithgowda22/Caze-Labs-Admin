@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cazie - Caze Labs AI Chatbot</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #f9f9f9;
+      min-height: 200vh; /* just to show floating effect while scrolling */
+    }
+
+    h1 {
+      text-align: center;
+      margin-top: 50px;
+    }
+
+    /* Responsive Floating Chat */
+    #chat-window {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 350px;
+      height: 500px;
+      /* Remove max-width constraint that prevents rightward expansion */
+      max-width: none;
+      max-height: none;
+      min-width: 280px;
+      min-height: 300px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+      display: none;
+      flex-direction: column;
+      resize: both;
+      overflow: hidden;
+      z-index: 1000;
+      transition: all 0.3s ease;
+    }
+
+    /* Enhanced resize handle */
+    #chat-window::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 20px;
+      height: 20px;
+      background: linear-gradient(-45deg, transparent 30%, #ccc 30%, #ccc 35%, transparent 35%, transparent 65%, #ccc 65%, #ccc 70%, transparent 70%);
+      cursor: se-resize;
+      z-index: 1001;
+      pointer-events: none; /* Let native resize handle this */
+    }
+
+    /* Ensure proper resize behavior */
+    #chat-window {
+      resize: both;
+      overflow: hidden;
+      /* Remove any constraints that might prevent rightward expansion */
+    }
+
+    /* Fix resize constraints on mobile */
+    @media (max-width: 768px) {
+      #chat-window {
+        resize: both;
+        /* Ensure no max-width constraints */
+        max-width: none;
+      }
+    }
+
+    @media (max-width: 480px) {
+      #chat-window {
+        resize: both;
+        /* Ensure no max-width constraints */
+        max-width: none;
+      }
+    }
+
+    /* Mobile responsiveness - Keep floating and resizable */
+    @media (max-width: 768px) {
+      #chat-window {
+        /* Use initial size but allow expansion */
+        width: 320px;
+        height: 450px;
+        /* Remove max-width constraints that prevent rightward expansion */
+        max-width: none;
+        resize: both;
+      }
+      
+      #chat-toggle-btn {
+        bottom: 15px !important;
+        right: 15px !important;
+        width: 50px !important;
+        height: 50px !important;
+        font-size: 20px !important;
+      }
+      
+      /* Make header draggable on mobile too */
+      #chat-header {
+        cursor: move;
+        touch-action: none;
+      }
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 10px;
+      }
+      
+      #chat-window {
+        /* Use initial size but allow expansion */
+        width: 280px;
+        height: 400px;
+        /* Remove max-width constraints that prevent rightward expansion */
+        max-width: none;
+        resize: both;
+      }
+    }
+
+    #chat-header {
+      background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+      color: white;
+      padding: 16px;
+      font-weight: 600;
+      text-align: center;
+      position: relative;
+      cursor: move;
+      border-radius: 12px 12px 0 0;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    @media (max-width: 768px) {
+      #chat-header {
+        padding: 12px;
+        font-size: 14px;
+        cursor: move; /* Keep draggable on mobile */
+        user-select: none;
+      }
+    }
+
+    /* Drag handle indicator */
+    #chat-header::before {
+      content: '⋮⋮';
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: rgba(255,255,255,0.6);
+      font-size: 12px;
+      letter-spacing: -2px;
+      pointer-events: none;
+    }
+
+    /* Header buttons container */
+    .header-buttons {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      gap: 8px;
+    }
+
+    .header-btn {
+      cursor: pointer;
+      font-size: 16px;
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: white;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .header-btn:hover {
+      background: rgba(255,255,255,0.3);
+      transform: scale(1.1);
+    }
+
+    #minimize-btn {
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    #close-btn {
+      font-size: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .header-btn {
+        width: 32px;
+        height: 32px;
+      }
+      
+      #minimize-btn {
+        font-size: 16px;
+      }
+      
+      #close-btn {
+        font-size: 18px;
+      }
+    }
+
+    #chat-body {
+      flex-grow: 1;
+      padding: 16px;
+      overflow-y: auto;
+      background: linear-gradient(to bottom, #f8f9fa 0%, #ffffff 100%);
+      scrollbar-width: thin;
+      scrollbar-color: #ccc transparent;
+    }
+
+    #chat-body::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    #chat-body::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    #chat-body::-webkit-scrollbar-thumb {
+      background: #ccc;
+      border-radius: 3px;
+    }
+
+    #chat-body::-webkit-scrollbar-thumb:hover {
+      background: #999;
+    }
+
+    @media (max-width: 768px) {
+      #chat-body {
+        padding: 12px;
+      }
+    }
+
+    .chat-messages {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .message {
+      display: flex;
+      align-items: flex-end;
+      max-width: 85%;
+    }
+
+    .message-bubble {
+      padding: 12px 16px;
+      border-radius: 18px;
+      font-size: 0.95em;
+      line-height: 1.5;
+      word-wrap: break-word;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    }
+
+    @media (max-width: 768px) {
+      .message-bubble {
+        padding: 10px 14px;
+        font-size: 0.9em;
+      }
+    }
+
+    .message-timestamp {
+      font-size: 0.75em;
+      color: #999;
+      margin: 0 8px;
+      white-space: nowrap;
+    }
+
+    .bot-message {
+      align-self: flex-start;
+    }
+    .bot-message .message-bubble {
+      background: linear-gradient(135deg, #f1f3f4 0%, #e9ecef 100%);
+      color: #2c3e50;
+      border-top-left-radius: 6px;
+      border: 1px solid rgba(0,0,0,0.05);
+    }
+
+    .user-message {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+    .user-message .message-bubble {
+      background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+      color: white;
+      border-top-right-radius: 6px;
+    }
+
+    /* Markdown formatting styles */
+    .message-bubble strong {
+      font-weight: bold;
+    }
+    .message-bubble em {
+      font-style: italic;
+    }
+    .message-bubble code {
+      background: rgba(0,0,0,0.1);
+      padding: 2px 4px;
+      border-radius: 3px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.9em;
+    }
+    .user-message .message-bubble code {
+      background: rgba(255,255,255,0.2);
+    }
+    .message-bubble pre {
+      background: rgba(0,0,0,0.05);
+      padding: 8px;
+      border-radius: 5px;
+      margin: 5px 0;
+      overflow-x: auto;
+    }
+    .user-message .message-bubble pre {
+      background: rgba(255,255,255,0.1);
+    }
+    .message-bubble pre code {
+      background: none;
+      padding: 0;
+    }
+    .message-bubble h1, .message-bubble h2, .message-bubble h3 {
+      margin: 8px 0 4px 0;
+      font-weight: bold;
+    }
+    .message-bubble h1 { font-size: 1.2em; }
+    .message-bubble h2 { font-size: 1.1em; }
+    .message-bubble h3 { font-size: 1.05em; }
+    
+    /* Link styles */
+    .message-bubble a {
+      color: #007bff;
+      text-decoration: underline;
+      transition: color 0.2s ease;
+    }
+    .message-bubble a:hover {
+      color: #0056b3;
+      text-decoration: none;
+    }
+    .user-message .message-bubble a {
+      color: #add8e6;
+    }
+    .user-message .message-bubble a:hover {
+      color: #ffffff;
+    }
+
+    #chat-footer {
+      display: flex;
+      padding: 12px;
+      border-top: 1px solid #e9ecef;
+      background: #fff;
+      gap: 10px;
+      border-radius: 0 0 12px 12px;
+    }
+
+    @media (max-width: 768px) {
+      #chat-footer {
+        padding: 10px;
+        gap: 8px;
+      }
+    }
+
+    #message-input {
+      flex-grow: 1;
+      border: 2px solid #e9ecef;
+      border-radius: 22px;
+      padding: 12px 16px;
+      font-size: 0.95em;
+      transition: all 0.3s ease;
+      background: #f8f9fa;
+    }
+    
+    #message-input:focus {
+      outline: none;
+      border-color: #007bff;
+      box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+      background: #fff;
+    }
+    
+    #message-input.voice-input {
+      border-color: #28a745;
+      background: rgba(40, 167, 69, 0.05);
+      box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.1);
+    }
+
+    @media (max-width: 768px) {
+      #message-input {
+        padding: 10px 14px;
+        font-size: 16px; /* Prevents zoom on iOS */
+      }
+    }
+
+    #send-btn {
+      background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 18px;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 8px rgba(0,123,255,0.3);
+    }
+    
+    #send-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0,123,255,0.4);
+    }
+
+    #send-btn:active {
+      transform: translateY(0);
+    }
+
+    @media (max-width: 768px) {
+      #send-btn {
+        width: 40px;
+        height: 40px;
+        font-size: 16px;
+      }
+    }
+
+    /* Clean Voice Button - Color States Only */
+    #voice-btn {
+      background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 18px;
+      transition: all 0.3s ease;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    @media (max-width: 768px) {
+      #voice-btn {
+        width: 40px;
+        height: 40px;
+        font-size: 16px;
+      }
+    }
+
+    /* Ready State - Gray */
+    #voice-btn:hover:not(.recording):not(.processing) {
+      background: #5a6268;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    /* Recording State - Red */
+    #voice-btn.recording {
+      background: #dc3545;
+    }
+    #voice-btn.recording:hover {
+      background: #c82333;
+    }
+
+    /* Processing State - Blue */
+    #voice-btn.processing {
+      background: #007bff;
+      cursor: not-allowed;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.7); }
+      70% { box-shadow: 0 0 0 10px rgba(220, 53, 69, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+    }
+
+    /* Sound Wave Animation */
+    .sound-waves {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      margin: 4px 0;
+    }
+    .sound-waves.show {
+      display: flex;
+    }
+    .wave-bar {
+      width: 3px;
+      background: #dc3545;
+      border-radius: 2px;
+      animation: soundWave 1.2s ease-in-out infinite;
+      transition: background-color 0.3s ease;
+    }
+    .sound-waves.processing .wave-bar {
+      background: #28a745;
+      animation: processingWave 0.8s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(1) { height: 8px; animation-delay: 0s; }
+    .wave-bar:nth-child(2) { height: 12px; animation-delay: 0.1s; }
+    .wave-bar:nth-child(3) { height: 16px; animation-delay: 0.2s; }
+    .wave-bar:nth-child(4) { height: 20px; animation-delay: 0.3s; }
+    .wave-bar:nth-child(5) { height: 16px; animation-delay: 0.4s; }
+    .wave-bar:nth-child(6) { height: 12px; animation-delay: 0.5s; }
+    .wave-bar:nth-child(7) { height: 8px; animation-delay: 0.6s; }
+
+    @keyframes soundWave {
+      0%, 100% { transform: scaleY(0.3); opacity: 0.5; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+
+    @keyframes processingWave {
+      0%, 100% { transform: scaleY(0.5); opacity: 0.7; }
+      50% { transform: scaleY(1.2); opacity: 1; }
+    }
+
+    /* Toggle Button */
+    #chat-toggle-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+      color: white;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 6px 20px rgba(0,123,255,0.4);
+      font-size: 24px;
+      z-index: 900;
+      transition: all 0.3s ease;
+    }
+    
+    #chat-toggle-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0,123,255,0.5);
+    }
+
+    #chat-toggle-btn:active {
+      transform: translateY(0);
+    }
+
+    /* Popup inside chat */
+    #popup {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+      display: none;
+      z-index: 2000;
+      text-align: center;
+    }
+    #popup p {
+      margin-bottom: 15px;
+    }
+    #popup .popup-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+    }
+    #popup button {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    #yes-btn { background: #dc3545; color: white; }
+    #no-btn { background: #28a745; color: white; }
+  </style>
+</head>
+<body>
+  <h1>ChatBot</h1>
+
+  <!-- Chat Widget -->
+  <div id="chat-window">
+    <div id="chat-header">
+      Cazie - Caze Labs AI
+      <div class="header-buttons">
+        <button id="minimize-btn" class="header-btn" title="Minimize">−</button>
+        <button id="close-btn" class="header-btn" title="Close">&times;</button>
+      </div>
+    </div>
+    <div id="chat-body">
+      <div class="chat-messages"></div>
+    </div>
+    <div id="chat-footer">
+      <div class="sound-waves" id="sound-waves">
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+      </div>
+      <input type="text" id="message-input" placeholder="Type a message or use voice...">
+      <button id="voice-btn" title="Click to start voice message">🎤</button>
+      <button id="send-btn">&#10148;</button>
+    </div>
+    <div id="popup">
+      <p>Do you want to clear the chat history and memory?</p>
+      <div class="popup-buttons">
+        <button id="yes-btn">Yes</button>
+        <button id="no-btn">No</button>
+      </div>
+    </div>
+  </div>
+
+  <button id="chat-toggle-btn">💬</button>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const chatWindow = document.getElementById('chat-window');
+      const toggleBtn = document.getElementById('chat-toggle-btn');
+      const chatMessages = document.querySelector('.chat-messages');
+      const messageInput = document.getElementById('message-input');
+      const sendBtn = document.getElementById('send-btn');
+      const voiceBtn = document.getElementById('voice-btn');
+      const soundWaves = document.getElementById('sound-waves');
+      const chatBody = document.getElementById('chat-body');
+      const closeBtn = document.getElementById('close-btn');
+      const minimizeBtn = document.getElementById('minimize-btn');
+      const popup = document.getElementById('popup');
+      const yesBtn = document.getElementById('yes-btn');
+      const noBtn = document.getElementById('no-btn');
+      const CHAT_HISTORY_KEY = 'sam_chat_history_session';
+
+      // Voice recording variables
+      let mediaRecorder = null;
+      let audioChunks = [];
+      let isRecording = false;
+      let voiceAvailable = false;
+
+      toggleBtn.addEventListener('click', () => {
+        chatWindow.style.display = "flex";
+        // Reset to default position when opening
+        if (!chatWindow.style.left || chatWindow.style.left === 'auto') {
+          chatWindow.style.right = '20px';
+          chatWindow.style.bottom = '20px';
+          chatWindow.style.left = 'auto';
+          chatWindow.style.top = 'auto';
+        }
+      });
+
+      const getCurrentTime = () =>
+        new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      const saveChatHistory = () => {
+        const messages = [];
+        chatMessages.querySelectorAll('.message').forEach(msgEl => {
+          messages.push({
+            text: msgEl.querySelector('.message-bubble').innerHTML, // Save HTML content
+            isUser: msgEl.classList.contains('user-message'),
+            timestamp: msgEl.querySelector('.message-timestamp').textContent
+          });
+        });
+        sessionStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(messages));
+      };
+
+      // Simple but effective Markdown parser for AI responses
+      const parseMarkdown = (text) => {
+        if (!text) return '';
+        
+        // First escape HTML to prevent conflicts
+        let result = text
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+        
+        // Process in order to avoid conflicts
+        
+        // 1. Code blocks first (triple backticks)
+        result = result.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+        
+        // 2. Inline code (single backticks)
+        result = result.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+        
+        // 3. Links [text](url) - process before bold/italic to avoid conflicts
+        result = result.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+        
+        // 3.5. Auto-link plain URLs (https:// and http://) - simple approach
+        // First, temporarily replace existing links to protect them
+        const existingLinks = [];
+        result = result.replace(/<a[^>]*>.*?<\/a>/g, (match, index) => {
+          existingLinks.push(match);
+          return `__EXISTING_LINK_${existingLinks.length - 1}__`;
+        });
+        
+        // Now auto-link plain URLs
+        result = result.replace(/(https?:\/\/[^\s<>"']+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+        
+        // Restore existing links
+        existingLinks.forEach((link, index) => {
+          result = result.replace(`__EXISTING_LINK_${index}__`, link);
+        });
+        
+        // 4. Bold text (double asterisks or underscores)
+        result = result.replace(/\*\*([^\*\n]+)\*\*/g, '<strong>$1</strong>');
+        result = result.replace(/__([^_\n]+)__/g, '<strong>$1</strong>');
+        
+        // 5. Italic text (single asterisks or underscores) - be careful not to conflict with bold
+        result = result.replace(/(?<!\*)\*([^\*\n]+)\*(?!\*)/g, '<em>$1</em>');
+        result = result.replace(/(?<!_)_([^_\n]+)_(?!_)/g, '<em>$1</em>');
+        
+        // If lookbehind doesn't work, use simpler approach for italics
+        if (result.includes('*') && !result.includes('<em>')) {
+          // Simple italic without lookbehind
+          result = result.replace(/\*([^\*\n]+)\*/g, '<em>$1</em>');
+        }
+        if (result.includes('_') && !result.includes('<em>')) {
+          // Simple italic without lookbehind  
+          result = result.replace(/_([^_\n]+)_/g, '<em>$1</em>');
+        }
+        
+        // 6. Headers
+        result = result.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+        result = result.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+        result = result.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+        
+        // 7. Lists
+        result = result.replace(/^[\s]*[-\*\+] (.+)$/gm, '• $1');
+        result = result.replace(/^[\s]*(\d+)\. (.+)$/gm, '$1. $2');
+        
+        // 8. Line breaks
+        result = result.replace(/\n\n/g, '<br><br>');
+        result = result.replace(/\n/g, '<br>');
+        
+        return result;
+      };
+
+      const addMessage = (msg, isUser = false, timestamp = null) => {
+        const time = timestamp || getCurrentTime();
+        const type = isUser ? 'user-message' : 'bot-message';
+        
+        // Parse markdown for AI responses only
+        let formattedMsg = isUser ? msg : parseMarkdown(msg);
+        
+        // Debug: log the original and formatted message
+        if (!isUser) {
+          console.log('Original AI message:', msg);
+          console.log('Formatted AI message:', formattedMsg);
+        }
+        
+        chatMessages.innerHTML += `
+          <div class="message ${type}">
+            <div class="message-bubble">${formattedMsg}</div>
+            <div class="message-timestamp">${time}</div>
+          </div>`;
+        chatBody.scrollTop = chatBody.scrollHeight;
+        saveChatHistory();
+      };
+
+      const loadChatHistory = () => {
+        const savedHistory = sessionStorage.getItem(CHAT_HISTORY_KEY);
+        if (savedHistory) {
+          const messages = JSON.parse(savedHistory);
+          messages.forEach(msg => {
+            // Load saved messages with HTML content directly
+            const time = msg.timestamp || getCurrentTime();
+            const type = msg.isUser ? 'user-message' : 'bot-message';
+            chatMessages.innerHTML += `
+              <div class="message ${type}">
+                <div class="message-bubble">${msg.text}</div>
+                <div class="message-timestamp">${time}</div>
+              </div>`;
+          });
+          chatBody.scrollTop = chatBody.scrollHeight;
+          return messages.length > 0;
+        }
+        return false;
+      };
+
+      const getBotReply = async (userMsg) => {
+        try {
+          const response = await fetch('/api/chat', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              message: userMsg,
+              session_id: sessionStorage.getItem('chat_session_id') || null
+            })
+          });
+          
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          
+          const data = await response.json();
+          
+          // Store session ID for future requests
+          if (data.session_id) {
+            sessionStorage.setItem('chat_session_id', data.session_id);
+          }
+          
+          return data.response || "I'm sorry, I couldn't process your request.";
+        } catch (error) {
+          console.error('Error calling chat API:', error);
+          return "I'm sorry, I'm having trouble connecting to the server. Please try again later.";
+        }
+      };
+
+      // Sound Wave Controls - Clean & Simple
+      const showSoundWaves = () => {
+        soundWaves.classList.add('show');
+        soundWaves.classList.remove('processing');
+      };
+
+      const showProcessingWaves = () => {
+        soundWaves.classList.add('show', 'processing');
+      };
+
+      const hideSoundWaves = () => {
+        soundWaves.classList.remove('show', 'processing');
+      };
+
+      const startRecording = async () => {
+        try {
+          // Check if we're in a secure context (HTTPS or localhost)
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('Media devices not available. Voice recording requires HTTPS or localhost.');
+          }
+
+          const stream = await navigator.mediaDevices.getUserMedia({ 
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              sampleRate: 16000
+            }
+          });
+
+          // Use the most compatible format available
+          let options = {};
+          if (MediaRecorder.isTypeSupported('audio/wav')) {
+            options.mimeType = 'audio/wav';
+          } else {
+            // Fallback to WebM but we'll convert it client-side
+            options.mimeType = 'audio/webm;codecs=opus';
+          }
+
+          mediaRecorder = new MediaRecorder(stream, options);
+
+          audioChunks = [];
+
+          mediaRecorder.ondataavailable = (event) => {
+            if (event.data.size > 0) {
+              audioChunks.push(event.data);
+            }
+          };
+
+          mediaRecorder.onstop = () => {
+            stream.getTracks().forEach(track => track.stop());
+            processVoiceInput();
+          };
+
+          mediaRecorder.start();
+          isRecording = true;
+
+          voiceBtn.classList.add('recording');
+          voiceBtn.innerHTML = '🎤';
+          voiceBtn.title = 'Recording... Click to stop';
+          showSoundWaves();
+
+        } catch (error) {
+          console.error('Error starting recording:', error);
+          
+          // Show user-friendly error message
+          let errorMsg = 'Voice recording is not available.';
+          
+          if (error.message.includes('Media devices not available')) {
+            errorMsg = 'Voice recording requires HTTPS or localhost. Please use a secure connection.';
+          } else if (error.name === 'NotAllowedError') {
+            errorMsg = 'Microphone access denied. Please allow microphone permissions and try again.';
+          } else if (error.name === 'NotFoundError') {
+            errorMsg = 'No microphone found. Please connect a microphone and try again.';
+          } else if (error.name === 'NotSupportedError') {
+            errorMsg = 'Voice recording is not supported in this browser.';
+          }
+          
+          // Show error message in chat
+          addMessage(errorMsg, false);
+          
+          // Reset button state
+          voiceBtn.classList.remove('recording', 'processing');
+          voiceBtn.innerHTML = '🎤';
+          voiceBtn.title = 'Voice recording unavailable';
+          hideSoundWaves();
+        }
+      };
+
+      const stopRecording = () => {
+        if (mediaRecorder && isRecording) {
+          mediaRecorder.stop();
+          isRecording = false;
+
+          voiceBtn.classList.remove('recording');
+          voiceBtn.classList.add('processing');
+          voiceBtn.innerHTML = '🎤';
+          voiceBtn.title = 'Processing...';
+          showProcessingWaves();
+        }
+      };
+
+      const processVoiceInput = async () => {
+        try {
+          // Determine the audio format based on what was recorded
+          const mimeType = mediaRecorder.mimeType || 'audio/webm';
+          let audioBlob = new Blob(audioChunks, { type: mimeType });
+          let filename = 'voice_message.webm';
+          
+          // If we have WebM, try to convert to WAV using Web Audio API
+          if (mimeType.includes('webm')) {
+            try {
+              const arrayBuffer = await audioBlob.arrayBuffer();
+              const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+              const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+              
+              // Convert to WAV format
+              const wavBlob = await audioBufferToWav(audioBuffer);
+              if (wavBlob) {
+                audioBlob = wavBlob;
+                filename = 'voice_message.wav';
+                // Silent conversion - no need to show technical details
+              }
+            } catch (conversionError) {
+              console.log('WebM to WAV conversion failed, using original:', conversionError);
+              // Keep original WebM file
+              filename = 'voice_message.webm';
+            }
+          } else {
+            filename = 'voice_message.wav';
+          }
+          
+          const formData = new FormData();
+          formData.append('audio_file', audioBlob, filename);
+          formData.append('session_id', sessionStorage.getItem('chat_session_id') || '');
+
+          const response = await fetch('/api/stt/transcribe', {
+            method: 'POST',
+            body: formData
+          });
+
+          const result = await response.json();
+
+          if (result.success && result.transcription) {
+            // Put transcribed text in input field with visual feedback
+            messageInput.value = result.transcription;
+            messageInput.classList.add('voice-input');
+            messageInput.focus();
+
+            // Auto-send the message with a smooth delay
+            setTimeout(() => {
+              messageInput.classList.remove('voice-input');
+              sendMessage();
+            }, 500);
+          }
+
+        } catch (error) {
+          console.error('Error processing voice:', error);
+        } finally {
+          // Reset voice button to ready state
+          voiceBtn.classList.remove('processing', 'recording');
+          voiceBtn.innerHTML = '🎤';
+          voiceBtn.title = 'Click to start voice message';
+          hideSoundWaves();
+        }
+      };
+
+      const toggleVoiceRecording = () => {
+        if (!voiceAvailable) {
+          addMessage('Voice recording requires HTTPS or localhost. Please use a secure connection.', false);
+          return;
+        }
+        
+        if (isRecording) {
+          stopRecording();
+        } else {
+          startRecording();
+        }
+      };
+
+      // Check voice availability on page load
+      const checkVoiceAvailability = () => {
+        const hostname = location.hostname;
+        const protocol = location.protocol;
+        
+        // Check if we're in a secure context
+        const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname.startsWith('192.168.') || hostname.startsWith('10.') || hostname.startsWith('172.');
+        const isSecureContext = window.isSecureContext || protocol === 'https:' || isLocalhost;
+        const hasMediaDevices = navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
+        
+        voiceAvailable = isSecureContext && hasMediaDevices;
+        
+        console.log('Voice availability check:', {
+          hostname,
+          protocol,
+          isLocalhost,
+          isSecureContext,
+          hasMediaDevices,
+          voiceAvailable
+        });
+        
+        if (!voiceAvailable) {
+          voiceBtn.style.opacity = '0.5';
+          voiceBtn.style.cursor = 'not-allowed';
+          if (!hasMediaDevices) {
+            voiceBtn.title = 'Voice recording not supported in this browser';
+          } else {
+            voiceBtn.title = 'Voice recording requires HTTPS or localhost';
+          }
+        } else {
+          voiceBtn.style.opacity = '1';
+          voiceBtn.style.cursor = 'pointer';
+          voiceBtn.title = 'Click to start voice message';
+        }
+      };
+
+      // Helper function to convert AudioBuffer to WAV blob
+      const audioBufferToWav = async (audioBuffer) => {
+        try {
+          const numberOfChannels = 1; // Mono
+          const sampleRate = audioBuffer.sampleRate;
+          const length = audioBuffer.length;
+          const arrayBuffer = new ArrayBuffer(44 + length * 2);
+          const view = new DataView(arrayBuffer);
+          
+          // WAV header
+          const writeString = (offset, string) => {
+            for (let i = 0; i < string.length; i++) {
+              view.setUint8(offset + i, string.charCodeAt(i));
+            }
+          };
+          
+          writeString(0, 'RIFF');
+          view.setUint32(4, 36 + length * 2, true);
+          writeString(8, 'WAVE');
+          writeString(12, 'fmt ');
+          view.setUint32(16, 16, true);
+          view.setUint16(20, 1, true);
+          view.setUint16(22, numberOfChannels, true);
+          view.setUint32(24, sampleRate, true);
+          view.setUint32(28, sampleRate * numberOfChannels * 2, true);
+          view.setUint16(32, numberOfChannels * 2, true);
+          view.setUint16(34, 16, true);
+          writeString(36, 'data');
+          view.setUint32(40, length * 2, true);
+          
+          // Convert audio data
+          const channelData = audioBuffer.getChannelData(0);
+          let offset = 44;
+          for (let i = 0; i < length; i++) {
+            const sample = Math.max(-1, Math.min(1, channelData[i]));
+            view.setInt16(offset, sample * 0x7FFF, true);
+            offset += 2;
+          }
+          
+          return new Blob([arrayBuffer], { type: 'audio/wav' });
+        } catch (error) {
+          console.error('WAV conversion error:', error);
+          return null;
+        }
+      };
+
+      // Handle "Read more" toggle functionality like WhatsApp
+      window.toggleReadMore = (button) => {
+        const expandableMessage = button.closest('.expandable-message');
+        const truncatedContent = expandableMessage.querySelector('.truncated-content');
+        const fullContent = expandableMessage.querySelector('.full-content');
+        
+        if (fullContent.style.display === 'none') {
+          // Show full content
+          truncatedContent.style.display = 'none';
+          fullContent.style.display = 'block';
+          button.textContent = 'Read less';
+        } else {
+          // Show truncated content
+          truncatedContent.style.display = 'block';
+          fullContent.style.display = 'none';
+          button.textContent = 'Read more';
+        }
+      };
+
+      // Voice button event listener
+      voiceBtn.addEventListener('click', toggleVoiceRecording);
+
+      const sendMessage = async () => {
+        const text = messageInput.value.trim();
+        if (!text) return;
+        
+        // Disable input while processing
+        messageInput.disabled = true;
+        sendBtn.disabled = true;
+        
+        addMessage(text, true);
+        messageInput.value = "";
+        
+        // Show typing indicator
+        addMessage("Cazie is typing...", false);
+        
+        try {
+          const botReply = await getBotReply(text);
+          // Remove typing indicator
+          const messages = chatMessages.querySelectorAll('.message');
+          const lastMessage = messages[messages.length - 1];
+          if (lastMessage && lastMessage.querySelector('.message-bubble').textContent === "Cazie is typing...") {
+            lastMessage.remove();
+          }
+          addMessage(botReply, false);
+        } catch (error) {
+          // Remove typing indicator
+          const messages = chatMessages.querySelectorAll('.message');
+          const lastMessage = messages[messages.length - 1];
+          if (lastMessage && lastMessage.querySelector('.message-bubble').textContent === "Cazie is typing...") {
+            lastMessage.remove();
+          }
+          addMessage("Sorry, I encountered an error. Please try again.", false);
+        } finally {
+          // Re-enable input
+          messageInput.disabled = false;
+          sendBtn.disabled = false;
+          messageInput.focus();
+        }
+      };
+
+      sendBtn.addEventListener('click', sendMessage);
+      messageInput.addEventListener('keydown', e => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+
+      // Minimize functionality
+      minimizeBtn.addEventListener('click', () => {
+        chatWindow.style.display = 'none';
+      });
+
+      // Close functionality (shows confirmation popup)
+      closeBtn.addEventListener('click', () => {
+        popup.style.display = 'block';
+      });
+      yesBtn.addEventListener('click', async () => {
+        try {
+          // Clear local storage
+          sessionStorage.removeItem(CHAT_HISTORY_KEY);
+          sessionStorage.removeItem('chat_session_id');
+          chatMessages.innerHTML = "";
+          
+          // Call memory cleanup API
+          const response = await fetch('/memory/cleanup', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            }
+          });
+          
+          if (response.ok) {
+            const data = await response.json();
+            console.log('Memory cleanup successful:', data.message);
+            // Show a brief success message
+            addMessage("Chat history and memory cleared successfully!", false);
+            setTimeout(() => {
+              chatMessages.innerHTML = "";
+              addMessage("Hello! 👋 I'm **Cazie**, and I'm excited to help you discover how Caze Labs can solve your business challenges!\n\n**I can help you with:**\n• **Product Information** - Learn about our AI solutions\n• **Live Demos** - Try our products in action\n• **Integration Help** - Technical implementation guidance\n• **Company Info** - About Caze Labs and our team\n\n*What brings you here today?* Are you looking to optimize costs, improve hiring, enhance security, or something else? 😊", false);
+            }, 1500);
+          } else {
+            console.warn('Memory cleanup failed, but local storage cleared');
+            addMessage("Hello! 👋 I'm **Cazie**, and I'm excited to help you discover how Caze Labs can solve your business challenges!\n\n**I can help you with:**\n• **Product Information** - Learn about our AI solutions\n• **Live Demos** - Try our products in action\n• **Integration Help** - Technical implementation guidance\n• **Company Info** - About Caze Labs and our team\n\n*What brings you here today?* Are you looking to optimize costs, improve hiring, enhance security, or something else? 😊", false);
+          }
+        } catch (error) {
+          console.error('Error during memory cleanup:', error);
+          // Still clear local chat even if API fails
+          addMessage("Hello! 👋 I'm **Cazie**, and I'm excited to help you discover how Caze Labs can solve your business challenges!\n\n**I can help you with:**\n• **Product Information** - Learn about our AI solutions\n• **Live Demos** - Try our products in action\n• **Integration Help** - Technical implementation guidance\n• **Company Info** - About Caze Labs and our team\n\n*What brings you here today?* Are you looking to optimize costs, improve hiring, enhance security, or something else? 😊", false);
+        }
+        
+        popup.style.display = 'none';
+        chatWindow.style.display = 'none';
+      });
+      noBtn.addEventListener('click', () => {
+        popup.style.display = 'none';
+        chatWindow.style.display = 'none';
+      });
+
+      // Load history or show welcome
+      if (!loadChatHistory()) {
+        addMessage("Hello! 👋 I'm **Cazie**, and I'm excited to help you discover how Caze Labs can solve your business challenges!\n\n**I can help you with:**\n• **Product Information** - Learn about our AI solutions\n• **Live Demos** - Try our products in action\n• **Integration Help** - Technical implementation guidance\n• **Company Info** - About Caze Labs and our team\n\n*What brings you here today?* Are you looking to optimize costs, improve hiring, enhance security, or something else? 😊", false);
+      }
+
+      // Check voice recording availability
+      checkVoiceAvailability();
+
+      /* --- Enhanced Draggable Functionality --- */
+      const header = document.getElementById("chat-header");
+      let offsetX, offsetY, isDragging = false;
+
+      // Mouse events for desktop
+      header.addEventListener("mousedown", startDrag);
+      
+      // Touch events for mobile
+      header.addEventListener("touchstart", startDragTouch, { passive: false });
+
+      function startDrag(e) {
+        // Prevent dragging when clicking header buttons
+        if (e.target.classList.contains('header-btn') || e.target.closest('.header-buttons')) return;
+        isDragging = true;
+        offsetX = e.clientX - chatWindow.offsetLeft;
+        offsetY = e.clientY - chatWindow.offsetTop;
+        document.addEventListener("mousemove", drag);
+        document.addEventListener("mouseup", stopDrag);
+        header.style.cursor = 'grabbing';
+        e.preventDefault();
+      }
+
+      function startDragTouch(e) {
+        // Prevent dragging when clicking header buttons
+        if (e.target.classList.contains('header-btn') || e.target.closest('.header-buttons')) return;
+        const touch = e.touches[0];
+        isDragging = true;
+        offsetX = touch.clientX - chatWindow.offsetLeft;
+        offsetY = touch.clientY - chatWindow.offsetTop;
+        document.addEventListener("touchmove", dragTouch, { passive: false });
+        document.addEventListener("touchend", stopDragTouch);
+        e.preventDefault();
+      }
+
+      function drag(e) {
+        if (!isDragging) return;
+        const newX = e.clientX - offsetX;
+        const newY = e.clientY - offsetY;
+        
+        // Keep within viewport bounds
+        const maxX = window.innerWidth - chatWindow.offsetWidth;
+        const maxY = window.innerHeight - chatWindow.offsetHeight;
+        
+        chatWindow.style.left = Math.max(0, Math.min(newX, maxX)) + "px";
+        chatWindow.style.top = Math.max(0, Math.min(newY, maxY)) + "px";
+        chatWindow.style.right = "auto";
+        chatWindow.style.bottom = "auto";
+        chatWindow.style.position = "fixed";
+      }
+
+      function dragTouch(e) {
+        if (!isDragging) return;
+        const touch = e.touches[0];
+        const newX = touch.clientX - offsetX;
+        const newY = touch.clientY - offsetY;
+        
+        // Keep within viewport bounds
+        const maxX = window.innerWidth - chatWindow.offsetWidth;
+        const maxY = window.innerHeight - chatWindow.offsetHeight;
+        
+        chatWindow.style.left = Math.max(0, Math.min(newX, maxX)) + "px";
+        chatWindow.style.top = Math.max(0, Math.min(newY, maxY)) + "px";
+        chatWindow.style.right = "auto";
+        chatWindow.style.bottom = "auto";
+        chatWindow.style.position = "fixed";
+        e.preventDefault();
+      }
+
+      function stopDrag() {
+        isDragging = false;
+        document.removeEventListener("mousemove", drag);
+        document.removeEventListener("mouseup", stopDrag);
+        header.style.cursor = 'move';
+      }
+
+      function stopDragTouch() {
+        isDragging = false;
+        document.removeEventListener("touchmove", dragTouch);
+        document.removeEventListener("touchend", stopDragTouch);
+      }
+
+      // Reset position if chat goes off-screen on window resize
+      window.addEventListener('resize', () => {
+        if (chatWindow.style.display !== 'none') {
+          const rect = chatWindow.getBoundingClientRect();
+          // Only reset if completely off-screen, allow some overflow for resize
+          if (rect.left > window.innerWidth || rect.top > window.innerHeight) {
+            chatWindow.style.right = '20px';
+            chatWindow.style.bottom = '20px';
+            chatWindow.style.left = 'auto';
+            chatWindow.style.top = 'auto';
+          }
+        }
+      });
+
+      // Add resize observer to handle dynamic resizing
+      if (window.ResizeObserver) {
+        const resizeObserver = new ResizeObserver(entries => {
+          for (let entry of entries) {
+            // Ensure chat window stays within reasonable bounds while allowing expansion
+            const rect = entry.target.getBoundingClientRect();
+            if (rect.width > window.innerWidth * 0.9) {
+              entry.target.style.width = (window.innerWidth * 0.9) + 'px';
+            }
+            if (rect.height > window.innerHeight * 0.9) {
+              entry.target.style.height = (window.innerHeight * 0.9) + 'px';
+            }
+          }
+        });
+        
+        // Observe the chat window for resize changes
+        resizeObserver.observe(chatWindow);
+      }
+    });
+  </script>
+</body>
+</html>

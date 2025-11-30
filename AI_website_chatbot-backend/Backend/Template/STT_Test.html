@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STT Test - Caze Labs AI Chatbot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            background: #f9f9f9;
+        }
+
+        .section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .status-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .status-card h3 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .status-card .status {
+            font-weight: bold;
+        }
+
+        .status.available {
+            color: #4CAF50;
+        }
+
+        .status.unavailable {
+            color: #f44336;
+        }
+
+        .test-section {
+            background: white;
+        }
+
+        .record-button {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: none;
+            background: #ff4757;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin: 20px auto;
+            transition: all 0.3s ease;
+        }
+
+        .record-button:hover {
+            transform: scale(1.05);
+        }
+
+        .record-button.recording {
+            background: #ff3742;
+            animation: pulse 1s infinite;
+        }
+
+        .record-button.processing {
+            background: #ffa502;
+            cursor: not-allowed;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 71, 87, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(255, 71, 87, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 71, 87, 0); }
+        }
+
+        .result-area {
+            background: #f0f0f0;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            min-height: 100px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin: 15px 0;
+        }
+
+        select, button {
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background: white;
+            cursor: pointer;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+        }
+
+        button:hover {
+            background: #5a6fd8;
+        }
+
+        .info {
+            background: #e3f2fd;
+            border: 1px solid #2196f3;
+            color: #1976d2;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .error {
+            background: #ffebee;
+            border: 1px solid #f44336;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .success {
+            background: #e8f5e8;
+            border: 1px solid #4caf50;
+            color: #2e7d32;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎤 STT Service Test</h1>
+            <p>Test your FREE Speech-to-Text implementation</p>
+        </div>
+
+        <div class="content">
+            <!-- STT Status Section -->
+            <div class="section">
+                <h2>📊 STT Service Status</h2>
+                <button onclick="checkSTTStatus()">🔄 Check Status</button>
+                <div id="statusResult" class="status-grid"></div>
+            </div>
+
+            <!-- Voice Recording Test -->
+            <div class="section test-section">
+                <h2>🎙️ Voice Recording Test</h2>
+                <div class="info">
+                    Click the microphone to start recording, click again to stop and transcribe.
+                </div>
+                
+                <div class="controls">
+                    <label>STT Service:</label>
+                    <select id="sttService">
+                        <option value="">Auto (Best Available)</option>
+                        <option value="whisper">Whisper (Local)</option>
+                        <option value="google">Google (Free)</option>
+                        <option value="vosk">Vosk (Offline)</option>
+                    </select>
+                </div>
+
+                <button class="record-button" id="recordButton" onclick="toggleRecording()">
+                    🎤
+                </button>
+
+                <div id="recordingStatus">Ready to record</div>
+                <div id="transcriptionResult" class="result-area">Transcription will appear here...</div>
+            </div>
+
+            <!-- API Test Section -->
+            <div class="section">
+                <h2>🔧 API Endpoint Tests</h2>
+                <div class="controls">
+                    <button onclick="testStatusEndpoint()">Test /api/stt/status</button>
+                    <button onclick="testTranscribeEndpoint()">Test /api/stt/transcribe</button>
+                    <button onclick="testChatEndpoint()">Test /api/stt/chat</button>
+                </div>
+                <div id="apiResult" class="result-area">API test results will appear here...</div>
+            </div>
+
+            <!-- Instructions -->
+            <div class="section">
+                <h2>📖 Instructions</h2>
+                <ul>
+                    <li><strong>Status Check:</strong> Verify which STT services are available</li>
+                    <li><strong>Voice Test:</strong> Record your voice and see transcription</li>
+                    <li><strong>API Tests:</strong> Test individual endpoints</li>
+                    <li><strong>Service Selection:</strong> Choose preferred STT service or use Auto</li>
+                </ul>
+                
+                <div class="info">
+                    <strong>Available Services:</strong><br>
+                    • <strong>Whisper (Local):</strong> Best quality, works offline<br>
+                    • <strong>Google (Free):</strong> Good quality, requires internet<br>
+                    • <strong>Vosk (Offline):</strong> Decent quality, fully offline
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let isRecording = false;
+
+        // Check STT Status
+        async function checkSTTStatus() {
+            try {
+                const response = await fetch('/api/stt/status');
+                const data = await response.json();
+                
+                const statusDiv = document.getElementById('statusResult');
+                statusDiv.innerHTML = `
+                    <div class="status-card">
+                        <h3>Local Whisper</h3>
+                        <div class="status ${data.local_whisper_available ? 'available' : 'unavailable'}">
+                            ${data.local_whisper_available ? '✅ Available' : '❌ Not Available'}
+                        </div>
+                        ${data.whisper_model ? `<small>Model: ${data.whisper_model}</small>` : ''}
+                    </div>
+                    <div class="status-card">
+                        <h3>Google Speech</h3>
+                        <div class="status ${data.google_speech_available ? 'available' : 'unavailable'}">
+                            ${data.google_speech_available ? '✅ Available' : '❌ Not Available'}
+                        </div>
+                    </div>
+                    <div class="status-card">
+                        <h3>Vosk Offline</h3>
+                        <div class="status ${data.vosk_offline_available ? 'available' : 'unavailable'}">
+                            ${data.vosk_offline_available ? '✅ Available' : '❌ Not Available'}
+                        </div>
+                    </div>
+                    <div class="status-card">
+                        <h3>Configuration</h3>
+                        <div>Max file size: ${data.max_file_size_mb}MB</div>
+                        <div>Sample rate: ${data.target_sample_rate}Hz</div>
+                        <div>Formats: ${data.supported_formats.join(', ')}</div>
+                    </div>
+                `;
+            } catch (error) {
+                document.getElementById('statusResult').innerHTML = `
+                    <div class="error">Failed to check status: ${error.message}</div>
+                `;
+            }
+        }
+
+        // Toggle Recording
+        async function toggleRecording() {
+            if (isRecording) {
+                stopRecording();
+            } else {
+                startRecording();
+            }
+        }
+
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = event => {
+                    audioChunks.push(event.data);
+                };
+
+                mediaRecorder.onstop = processAudio;
+
+                mediaRecorder.start();
+                isRecording = true;
+
+                document.getElementById('recordButton').classList.add('recording');
+                document.getElementById('recordButton').innerHTML = '⏹️';
+                document.getElementById('recordingStatus').textContent = '🔴 Recording... Click to stop';
+            } catch (error) {
+                document.getElementById('transcriptionResult').textContent = `Error: ${error.message}`;
+            }
+        }
+
+        function stopRecording() {
+            if (mediaRecorder) {
+                mediaRecorder.stop();
+                mediaRecorder.stream.getTracks().forEach(track => track.stop());
+                isRecording = false;
+
+                document.getElementById('recordButton').classList.remove('recording');
+                document.getElementById('recordButton').classList.add('processing');
+                document.getElementById('recordButton').innerHTML = '⏳';
+                document.getElementById('recordingStatus').textContent = '⏳ Processing...';
+            }
+        }
+
+        async function processAudio() {
+            try {
+                const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                const formData = new FormData();
+                formData.append('audio_file', audioBlob, 'recording.webm');
+                
+                const selectedService = document.getElementById('sttService').value;
+                if (selectedService) {
+                    formData.append('preferred_service', selectedService);
+                }
+
+                const response = await fetch('/api/stt/transcribe', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    document.getElementById('transcriptionResult').innerHTML = `
+<strong>✅ Transcription Successful!</strong>
+
+<strong>Text:</strong> "${result.transcription}"
+
+<strong>Details:</strong>
+• Service: ${result.service_used}
+• Confidence: ${(result.confidence * 100).toFixed(1)}%
+• Processing time: ${result.processing_time.toFixed(2)}s
+• Language: ${result.language || 'N/A'}
+
+<strong>File Info:</strong>
+• Original size: ${(result.file_info?.file_size / 1024).toFixed(1)} KB
+• Format: ${result.file_info?.format}
+                    `;
+                } else {
+                    document.getElementById('transcriptionResult').innerHTML = `
+<strong>❌ Transcription Failed</strong>
+
+Error: ${result.error}
+
+${result.tried_services ? `Tried services: ${result.tried_services.join(', ')}` : ''}
+                    `;
+                }
+            } catch (error) {
+                document.getElementById('transcriptionResult').textContent = `Error: ${error.message}`;
+            } finally {
+                document.getElementById('recordButton').classList.remove('processing');
+                document.getElementById('recordButton').innerHTML = '🎤';
+                document.getElementById('recordingStatus').textContent = 'Ready to record';
+            }
+        }
+
+        // API Tests
+        async function testStatusEndpoint() {
+            try {
+                const response = await fetch('/api/stt/status');
+                const data = await response.json();
+                document.getElementById('apiResult').textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                document.getElementById('apiResult').textContent = `Error: ${error.message}`;
+            }
+        }
+
+        async function testTranscribeEndpoint() {
+            document.getElementById('apiResult').textContent = 'To test transcribe endpoint, use the voice recording section above or upload an audio file via API client.';
+        }
+
+        async function testChatEndpoint() {
+            document.getElementById('apiResult').textContent = 'To test chat endpoint, record a voice message above. It will transcribe and send to the AI chatbot.';
+        }
+
+        // Auto-check status on load
+        window.onload = function() {
+            checkSTTStatus();
+        };
+    </script>
+</body>
+</html>

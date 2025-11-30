@@ -1,0 +1,19 @@
+# Primary document processing library
+docling
+
+# GPU acceleration support (optional)
+torch
+
+# Fallback PDF processing
+pymupdf4llm
+
+# DOCX processing fallback
+python-docx
+
+# Additional dependencies for Docling
+pypdfium2
+transformers
+accelerate
+
+# Optional: For better OCR support
+easyocr

@@ -1,0 +1,15 @@
+# Azure OpenAI client
+openai
+
+# Text processing and analysis
+nltk
+spacy
+textstat
+
+# Utilities
+python-dotenv
+pydantic
+
+# Optional: For advanced text processing
+transformers
+sentence-transformers

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Location</title>
+  <style>
+    body { 
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+      margin: 0; 
+      padding: 20px; 
+      background: #f9f9f9; 
+    }
+    .content { text-align: center; padding: 50px; }
+    h1 { font-size: 2.5em; color: #333; }
+    p { font-size: 1.2em; }
+    .back-link { display: inline-block; margin-top: 20px; color: #007bff; text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
+
+    /* Chat Widget */
+    #chat-window {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 350px;
+      height: 500px;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+      display: flex;
+      flex-direction: column;
+      z-index: 1000;
+      resize: both;
+      overflow: hidden;
+      cursor: move;
+    }
+    #chat-header {
+      background: #007bff;
+      color: white;
+      padding: 15px;
+      font-weight: bold;
+      text-align: center;
+      position: relative;
+      cursor: grab;
+    }
+    #close-btn {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      cursor: pointer;
+      font-size: 18px;
+      background: none;
+      border: none;
+      color: white;
+    }
+    #chat-body { 
+      flex-grow: 1; 
+      padding: 15px; 
+      overflow-y: auto; 
+      background-color: #f9f9f9; 
+    }
+    .chat-messages { display: flex; flex-direction: column; gap: 12px; }
+    .message { display: flex; align-items: flex-end; max-width: 85%; }
+    .message-bubble { padding: 10px 15px; border-radius: 18px; font-size: 0.95em; line-height: 1.4; word-wrap: break-word; }
+    .message-timestamp { font-size: 0.75em; color: #999; margin: 0 8px; white-space: nowrap; }
+    .bot-message { align-self: flex-start; }
+    .bot-message .message-bubble { background: #e9e9eb; color: #333; border-top-left-radius: 5px; }
+    .user-message { align-self: flex-end; flex-direction: row-reverse; }
+    .user-message .message-bubble { background: #007bff; color: white; border-top-right-radius: 5px; }
+    #chat-footer { display: flex; padding: 10px; border-top: 1px solid #ddd; background: #fff; gap: 8px; }
+    #message-input { flex-grow: 1; border: 1px solid #ccc; border-radius: 20px; padding: 10px 15px; font-size: 1em; }
+    #message-input:focus { outline: none; border-color: #007bff; }
+    #send-btn { background: #007bff; color: white; border: none;
+      border-radius: 50%; width: 40px; height: 40px;
+      cursor: pointer; display: flex; justify-content: center; align-items: center;
+      font-size: 18px; transition: background-color 0.2s;
+    }
+    #send-btn:hover { background: #0056b3; }
+
+    /* Toggle Button */
+    #chat-toggle-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #007bff;
+      color: white;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+      font-size: 24px;
+      z-index: 900;
+    }
+    #chat-toggle-btn:hover { background: #0056b3; }
+
+    /* Popup inside chat */
+    #popup {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+      display: none;
+      z-index: 2000;
+      text-align: center;
+    }
+    #popup p { margin-bottom: 15px; }
+    #popup-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+    }
+    #popup button {
+      padding: 8px 20px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 1em;
+    }
+    #yes-btn { background: #dc3545; color: white; }
+    #no-btn { background: #28a745; color: white; }
+  </style>
+</head>
+<body>
+  <div class="content">
+    <h1>Our Location</h1>
+    <p>Bangalore</p>
+    <a href="index.html" class="back-link">← Back to Home</a>
+  </div>
+
+  <!-- Chat Widget -->
+  <div id="chat-window">
+    <div id="chat-header">
+      Ask SAM
+      <button id="close-btn">&times;</button>
+    </div>
+    <div id="chat-body">
+      <div class="chat-messages"></div>
+    </div>
+    <div id="chat-footer">
+      <input type="text" id="message-input" placeholder="Type a message...">
+      <button id="send-btn">&#10148;</button>
+    </div>
+    <div id="popup">
+      <p>Do you want to clear the chat?</p>
+      <div id="popup-buttons">
+        <button id="yes-btn">Yes</button>
+        <button id="no-btn">No</button>
+      </div>
+    </div>
+  </div>
+
+  <button id="chat-toggle-btn">💬</button>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const chatWindow = document.getElementById('chat-window');
+      const toggleBtn = document.getElementById('chat-toggle-btn');
+      const chatMessages = document.querySelector('.chat-messages');
+      const messageInput = document.getElementById('message-input');
+      const sendBtn = document.getElementById('send-btn');
+      const chatBody = document.getElementById('chat-body');
+      const closeBtn = document.getElementById('close-btn');
+      const popup = document.getElementById('popup');
+      const yesBtn = document.getElementById('yes-btn');
+      const noBtn = document.getElementById('no-btn');
+      const CHAT_HISTORY_KEY = 'sam_chat_history_session';
+
+      // Toggle chat visibility
+      toggleBtn.addEventListener('click', () => {
+        chatWindow.style.display = "flex";
+      });
+
+      const getCurrentTime = () =>
+        new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      const saveChatHistory = () => {
+        const messages = [];
+        chatMessages.querySelectorAll('.message').forEach(msgEl => {
+          messages.push({
+            text: msgEl.querySelector('.message-bubble').textContent,
+            isUser: msgEl.classList.contains('user-message'),
+            timestamp: msgEl.querySelector('.message-timestamp').textContent
+          });
+        });
+        sessionStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(messages));
+      };
+
+      const addMessage = (msg, isUser = false, timestamp = null) => {
+        const time = timestamp || getCurrentTime();
+        const type = isUser ? 'user-message' : 'bot-message';
+        chatMessages.innerHTML += `
+          <div class="message ${type}">
+            <div class="message-bubble">${msg}</div>
+            <div class="message-timestamp">${time}</div>
+          </div>`;
+        chatBody.scrollTop = chatBody.scrollHeight;
+        saveChatHistory();
+      };
+
+      const loadChatHistory = () => {
+        const savedHistory = sessionStorage.getItem(CHAT_HISTORY_KEY);
+        if (savedHistory) {
+          const messages = JSON.parse(savedHistory);
+          messages.forEach(msg => addMessage(msg.text, msg.isUser, msg.timestamp));
+          return messages.length > 0;
+        }
+        return false;
+      };
+
+      const getBotReply = (userMsg) => {
+        const lcMsg = userMsg.toLowerCase();
+        if (lcMsg.includes("hi") || lcMsg.includes("hello")) return "Hello! How can I help you?";
+        if (lcMsg.includes("location")) return "We are located in Bangalore. You can find more details on our locations page.";
+        if (lcMsg.includes("time")) return `Current time is ${getCurrentTime()}`;
+        return "I am SAM. How can I help You!";
+      };
+
+      const sendMessage = () => {
+        const text = messageInput.value.trim();
+        if (!text) return;
+        addMessage(text, true);
+        messageInput.value = "";
+        const botReply = getBotReply(text);
+        setTimeout(() => addMessage(botReply, false), 500);
+      };
+
+      sendBtn.addEventListener('click', sendMessage);
+      messageInput.addEventListener('keydown', e => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+
+      closeBtn.addEventListener('click', () => {
+        popup.style.display = 'block';
+      });
+      yesBtn.addEventListener('click', () => {
+        sessionStorage.removeItem(CHAT_HISTORY_KEY);
+        chatMessages.innerHTML = "";
+        popup.style.display = 'none';
+        chatWindow.style.display = 'none';
+      });
+      noBtn.addEventListener('click', () => {
+        popup.style.display = 'none';
+        chatWindow.style.display = 'none';
+      });
+
+      if (!loadChatHistory()) {
+        addMessage("Hi! I'm SAM. How can I help You?", false);
+      }
+
+      // --- Draggable functionality ---
+      const chatHeader = document.getElementById('chat-header');
+      let isDragging = false, offsetX, offsetY;
+
+      chatHeader.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        offsetX = e.clientX - chatWindow.offsetLeft;
+        offsetY = e.clientY - chatWindow.offsetTop;
+        chatHeader.style.cursor = 'grabbing';
+      });
+
+      document.addEventListener('mouseup', () => {
+        isDragging = false;
+        chatHeader.style.cursor = 'grab';
+      });
+
+      document.addEventListener('mousemove', (e) => {
+        if (isDragging) {
+          let left = e.clientX - offsetX;
+          let top = e.clientY - offsetY;
+          // Keep inside viewport
+          left = Math.max(0, Math.min(window.innerWidth - chatWindow.offsetWidth, left));
+          top = Math.max(0, Math.min(window.innerHeight - chatWindow.offsetHeight, top));
+          chatWindow.style.left = left + 'px';
+          chatWindow.style.top = top + 'px';
+        }
+      });
+    });
+  </script>
+</body>
+</html>
